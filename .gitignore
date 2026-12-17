@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Banco local com suas vagas e anotações
+*.db
+*.db-shm
+*.db-wal
+
+# Angular / Node
+node_modules/
+dist/
+.angular/
+
+# Segredos locais (ex.: token do GitHub)
+appsettings.Local.json
+
+# Configuração local do Claude Code
+.claude/

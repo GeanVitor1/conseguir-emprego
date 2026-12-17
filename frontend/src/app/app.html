@@ -1,0 +1,175 @@
+<header class="topo">
+  <div>
+    <h1>Conseguir Emprego</h1>
+    <p class="sub">Vagas de C#/.NET e Angular, com destaque pras empresas que usam IA no dia a dia</p>
+  </div>
+  <div class="acoes-topo">
+    @if (resumo(); as r) {
+      @if (r.ultimaColeta) {
+        <span class="ultima">Última busca: {{ dataHora(r.ultimaColeta) }}</span>
+      }
+    }
+    <button class="primario" (click)="buscarNovas()" [disabled]="buscandoNovas()">
+      {{ buscandoNovas() ? 'Buscando…' : 'Buscar vagas agora' }}
+    </button>
+  </div>
+</header>
+
+@if (resumo(); as r) {
+  <section class="numeros">
+    <div><strong>{{ r.total }}</strong><span>vagas abertas</span></div>
+    <div class="destaque"><strong>{{ r.liberamIA }}</strong><span>usam IA no trabalho</span></div>
+    <div><strong>{{ r.remotas }}</strong><span>remotas</span></div>
+    <div><strong>{{ r.porStatus.Interessado }}</strong><span>quero me candidatar</span></div>
+    <div><strong>{{ r.porStatus.Candidatado }}</strong><span>candidaturas enviadas</span></div>
+    <div><strong>{{ r.porStatus.Entrevista }}</strong><span>entrevistas</span></div>
+  </section>
+}
+
+@if (aviso()) {
+  <p class="aviso">{{ aviso() }}</p>
+}
+
+<section class="filtros">
+  <label>
+    IA
+    <select [(ngModel)]="filtros.iaMinima" (ngModelChange)="carregar()">
+      <option value="Libera">Usam IA no trabalho</option>
+      <option value="Menciona">Falam de IA</option>
+      <option value="">Todas</option>
+    </select>
+  </label>
+  <label>
+    Modelo
+    <select [(ngModel)]="filtros.modelo" (ngModelChange)="carregar()">
+      <option value="Remoto">Remoto</option>
+      <option value="Hibrido">Híbrido</option>
+      <option value="Presencial">Presencial</option>
+      <option value="">Todos</option>
+    </select>
+  </label>
+  <label>
+    Status
+    <select [(ngModel)]="filtros.status" (ngModelChange)="carregar()">
+      <option value="">Abertas (sem descartadas)</option>
+      @for (s of status; track s) {
+        <option [value]="s">{{ rotuloStatus[s] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Nota mínima
+    <select [(ngModel)]="filtros.pontuacaoMinima" (ngModelChange)="carregar()">
+      <option [ngValue]="0">Qualquer</option>
+      <option [ngValue]="40">40+</option>
+      <option [ngValue]="60">60+</option>
+      <option [ngValue]="80">80+</option>
+    </select>
+  </label>
+  <label>
+    Ordenar
+    <select [(ngModel)]="filtros.ordenar" (ngModelChange)="carregar()">
+      <option value="pontuacao">Melhor nota</option>
+      <option value="data">Mais recentes</option>
+    </select>
+  </label>
+  <label class="busca">
+    Buscar
+    <input type="search" placeholder="empresa, tecnologia, palavra…" [(ngModel)]="filtros.busca" (ngModelChange)="aoDigitar()" />
+  </label>
+</section>
+
+@if (erro()) {
+  <p class="erro">{{ erro() }}</p>
+}
+
+<main class="conteudo" [class.com-detalhe]="selecionada()">
+  <section class="lista">
+    @if (carregando()) {
+      <p class="vazio">Carregando…</p>
+    } @else {
+      <p class="contagem">{{ vagas().length }} vagas</p>
+      @for (v of vagas(); track v.id) {
+        <article class="cartao" [class.ativo]="idSelecionado() === v.id" (click)="abrir(v)">
+          <div class="nota" [class]="'nota ' + classeNota(v.pontuacao)" title="Quanto a vaga combina com você">
+            {{ v.pontuacao }}
+          </div>
+          <div class="info">
+            <h3>{{ v.titulo }}</h3>
+            <p class="empresa">
+              {{ v.empresa || 'Empresa não identificada' }} · {{ v.fonte }}
+              @if (v.local) { · {{ v.local }} }
+              @if (v.publicadaEm) { · {{ tempoAtras(v.publicadaEm) }} }
+            </p>
+            <div class="etiquetas">
+              @if (v.nivelIA === 'Libera') {
+                <span class="tag ia">Usa IA: {{ v.termosIA.join(', ') }}</span>
+              } @else if (v.nivelIA === 'Menciona') {
+                <span class="tag ia-fraca">Fala de IA</span>
+              }
+              <span class="tag">{{ rotuloModelo[v.modelo] }}</span>
+              <span class="tag">{{ rotuloNivel[v.nivel] }}</span>
+              @for (t of v.tecnologias; track t) {
+                <span class="tag tec">{{ t }}</span>
+              }
+              @if (v.status !== 'Nova') {
+                <span class="tag status" [attr.data-status]="v.status">{{ rotuloStatus[v.status] }}</span>
+              }
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <p class="vazio">
+          Nenhuma vaga com esses filtros. Tente "IA: Todas" ou "Modelo: Todos", ou clique em "Buscar vagas agora".
+        </p>
+      }
+    }
+  </section>
+
+  @if (selecionada(); as d) {
+    <aside class="detalhe">
+      <button class="fechar" (click)="fechar()" aria-label="Fechar">×</button>
+      <h2>{{ d.titulo }}</h2>
+      <p class="empresa">{{ d.empresa || 'Empresa não identificada' }} · {{ d.fonte }}</p>
+
+      <div class="linha-acoes">
+        <a class="primario" [href]="d.url" target="_blank" rel="noopener">Abrir vaga ↗</a>
+        @if (d.status === 'Nova' || d.status === 'Interessado') {
+          <button (click)="mudarStatus('Candidatado')">Já me candidatei</button>
+        }
+      </div>
+
+      <h4>Status</h4>
+      <div class="status-botoes">
+        @for (s of status; track s) {
+          <button [class.marcado]="d.status === s" (click)="mudarStatus(s)">{{ rotuloStatus[s] }}</button>
+        }
+      </div>
+
+      <h4>Por que a nota {{ d.pontuacao }}</h4>
+      <ul class="motivos">
+        @for (m of d.motivos; track m) {
+          <li>{{ m }}</li>
+        }
+      </ul>
+
+      <h4>
+        Mensagem pronta
+        <button class="pequeno" (click)="copiarMensagem()">{{ copiado() ? 'Copiada!' : 'Copiar' }}</button>
+      </h4>
+      <pre class="mensagem">{{ d.mensagemSugerida }}</pre>
+
+      <h4>Minhas anotações</h4>
+      <textarea
+        #obs
+        rows="3"
+        placeholder="Ex.: recrutadora Ana, retorno até sexta…"
+        [value]="d.observacoes ?? ''"
+        (blur)="salvarObservacoes(obs.value)"
+      ></textarea>
+
+      <h4>Descrição da vaga</h4>
+      <pre class="descricao">{{ d.descricao }}</pre>
+    </aside>
+  }
+</main>
