@@ -30,6 +30,7 @@ public class Vaga
     public ModeloTrabalho Modelo { get; set; }
     public NivelVaga Nivel { get; set; }
     public NivelIA NivelIA { get; set; }
+    public bool EmIngles { get; set; }
     public List<string> TermosIA { get; set; } = [];
     public List<string> Tecnologias { get; set; } = [];
     public List<string> Motivos { get; set; } = [];

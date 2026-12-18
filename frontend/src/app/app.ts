@@ -34,6 +34,8 @@ export class App implements OnInit {
     status: '',
     busca: '',
     pontuacaoMinima: 0,
+    diasMaximos: 15,
+    idioma: '',
     ordenar: 'pontuacao',
   };
 

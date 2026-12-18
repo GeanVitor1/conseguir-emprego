@@ -32,7 +32,11 @@ Cursor, Claude, ChatGPT…).
 1. **Coleta:** a cada 6 horas (e quando você clica em "Buscar vagas agora") a API busca vagas em:
    - **Gupy**: o portal público de vagas (portal.gupy.io)
    - **GitHub**: os repositórios `backend-br/vagas` e `frontendbr/vagas`, onde cada vaga é uma issue
-2. **Filtro:** só guarda vagas que pedem algo central da sua stack (C#, .NET ou Angular).
+   - **Sólides**: o portal público de vagas (vagas.solides.com.br)
+   - **Himalayas**: vagas 100% remotas abertas pra quem mora no Brasil, pela API pública (himalayas.app).
+     Inclui empresas estrangeiras, e as vagas em inglês ganham uma etiqueta "Em inglês".
+2. **Filtro:** só guarda vagas que pedem algo central da stack (C#, .NET ou Angular) e que foram
+   publicadas nos últimos 30 dias. Se a mesma vaga aparece em dois sites, fica só uma.
 3. **Nota de 0 a 100:**
 
    | Critério | Pontos |
@@ -89,7 +93,8 @@ Tudo fica em `backend/ConseguirEmprego.Api/appsettings.json`:
 
 - **`Perfil`**: nome, título, LinkedIn, GitHub e as tecnologias com seus pesos.
   Pra o app considerar uma tecnologia nova (ex.: Azure), adicione uma linha em `Tecnologias`.
-- **`Busca.TermosGupy`**: o que pesquisar na Gupy.
+- **`Busca.Termos`**: o que pesquisar na Gupy, na Sólides e na Himalayas.
+- **`Busca.IdadeMaximaDias`**: ignora vagas mais antigas que isso (padrão: 30).
 - **`Busca.RepositoriosGitHub`**: repositórios de vagas no GitHub.
 - **`Busca.IntervaloHoras`**: de quanto em quanto tempo buscar.
 
@@ -108,7 +113,7 @@ backend/
   ConseguirEmprego.Api/
     Controllers/       VagasController (listar, detalhar, mudar status), ColetaController
     Servicos/
-      Fontes/          GupyFonte, GitHubFonte (pra um site novo, implemente IFonteVagas)
+      Fontes/          GupyFonte, GitHubFonte, SolidesFonte, HimalayasFonte (pra um site novo, implemente IFonteVagas)
       AnalisadorVagas  nota, nível, modelo e detecção de IA
       GeradorMensagem  mensagem de apresentação
       ColetaService    coleta, filtro, remoção de repetidas e gravação; ColetaAgendada roda sozinho

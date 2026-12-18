@@ -16,7 +16,7 @@ public class GupyFonte(HttpClient http, IOptions<BuscaOptions> opcoes, ILogger<G
     {
         var vagas = new Dictionary<long, VagaColetada>();
 
-        foreach (var termo in opcoes.Value.TermosGupy)
+        foreach (var termo in opcoes.Value.Termos)
         {
             try
             {

@@ -205,6 +205,12 @@ h1 {
   border-style: dashed;
 }
 
+.tag.ingles {
+  background: var(--amarelo-fundo);
+  border-color: var(--amarelo);
+  color: var(--amarelo);
+}
+
 .tag.tec {
   background: var(--azul-fundo);
   border-color: transparent;

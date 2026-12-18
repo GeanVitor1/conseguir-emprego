@@ -10,6 +10,8 @@ export class VagasService {
     let params = new HttpParams()
       .set('pontuacaoMinima', filtros.pontuacaoMinima)
       .set('ordenar', filtros.ordenar);
+    if (filtros.diasMaximos > 0) params = params.set('diasMaximos', filtros.diasMaximos);
+    if (filtros.idioma) params = params.set('idioma', filtros.idioma);
     if (filtros.iaMinima) params = params.set('iaMinima', filtros.iaMinima);
     if (filtros.modelo) params = params.set('modelo', filtros.modelo);
     if (filtros.status) params = params.set('status', filtros.status);

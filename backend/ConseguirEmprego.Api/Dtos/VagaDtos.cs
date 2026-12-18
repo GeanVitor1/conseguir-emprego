@@ -12,6 +12,7 @@ public record VagaResumoDto(
     ModeloTrabalho Modelo,
     NivelVaga Nivel,
     NivelIA NivelIA,
+    bool EmIngles,
     List<string> TermosIA,
     List<string> Tecnologias,
     int Pontuacao,
@@ -28,6 +29,7 @@ public record VagaDetalheDto(
     ModeloTrabalho Modelo,
     NivelVaga Nivel,
     NivelIA NivelIA,
+    bool EmIngles,
     List<string> TermosIA,
     List<string> Tecnologias,
     List<string> Motivos,
@@ -47,5 +49,6 @@ public record ResumoDto(
     int LiberamIA,
     int Remotas,
     Dictionary<StatusVaga, int> PorStatus,
+    int IdadeMaximaDias,
     DateTime? UltimaColeta,
     bool ColetaEmAndamento);

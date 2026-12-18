@@ -29,8 +29,13 @@ static void ConfigurarHttp(HttpClient c)
 }
 builder.Services.AddHttpClient<GupyFonte>(ConfigurarHttp);
 builder.Services.AddHttpClient<GitHubFonte>(ConfigurarHttp);
+builder.Services.AddHttpClient<SolidesFonte>(ConfigurarHttp);
+builder.Services.AddHttpClient<HimalayasFonte>(ConfigurarHttp);
+// A ordem importa: se a mesma vaga estiver em dois sites, fica a da fonte registrada primeiro.
 builder.Services.AddTransient<IFonteVagas>(sp => sp.GetRequiredService<GupyFonte>());
 builder.Services.AddTransient<IFonteVagas>(sp => sp.GetRequiredService<GitHubFonte>());
+builder.Services.AddTransient<IFonteVagas>(sp => sp.GetRequiredService<SolidesFonte>());
+builder.Services.AddTransient<IFonteVagas>(sp => sp.GetRequiredService<HimalayasFonte>());
 
 builder.Services.AddSingleton<AnalisadorVagas>();
 builder.Services.AddSingleton<GeradorMensagem>();
@@ -42,7 +47,9 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    db.Database.EnsureCreated();
+    EsquemaBanco.Atualizar(db);
 }
 
 if (app.Environment.IsDevelopment())

@@ -13,6 +13,7 @@ export interface VagaResumo {
   modelo: ModeloTrabalho;
   nivel: NivelVaga;
   nivelIA: NivelIA;
+  emIngles: boolean;
   termosIA: string[];
   tecnologias: string[];
   pontuacao: number;
@@ -34,6 +35,7 @@ export interface Resumo {
   liberamIA: number;
   remotas: number;
   porStatus: Record<StatusVaga, number>;
+  idadeMaximaDias: number;
   ultimaColeta: string | null;
   coletaEmAndamento: boolean;
 }
@@ -52,6 +54,9 @@ export interface Filtros {
   status: StatusVaga | '';
   busca: string;
   pontuacaoMinima: number;
+  /** 0 = qualquer data */
+  diasMaximos: number;
+  idioma: '' | 'portugues' | 'ingles';
   ordenar: 'pontuacao' | 'data';
 }
 

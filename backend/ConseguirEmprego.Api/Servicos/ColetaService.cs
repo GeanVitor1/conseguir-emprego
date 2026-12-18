@@ -15,6 +15,7 @@ public record ResultadoColeta(
     int Atualizadas,
     int ForaDaStack,
     int Repetidas,
+    int Antigas,
     List<string> Erros);
 
 /// <summary>Guarda o resultado da última coleta e impede duas coletas ao mesmo tempo.</summary>
@@ -45,7 +46,17 @@ public class ColetaService(
         try
         {
             var inicio = DateTime.UtcNow;
-            int encontradas = 0, novas = 0, atualizadas = 0, foraDaStack = 0, repetidas = 0;
+            int encontradas = 0, novas = 0, atualizadas = 0, foraDaStack = 0, repetidas = 0, antigas = 0;
+            var limiteIdade = DateTime.UtcNow.AddDays(-Math.Max(1, opcoes.Value.IdadeMaximaDias));
+
+            // A mesma vaga pode aparecer com IDs diferentes (uma por cidade) ou em mais de um site
+            // (ex.: Gupy e Himalayas). Pela empresa + título, guardamos só a primeira.
+            var todas = await db.Vagas.ToListAsync(ct);
+            todas = RemoverRepetidasDoBanco(todas);
+            var chavesNoBanco = todas
+                .GroupBy(Chave)
+                .ToDictionary(g => g.Key, g => (g.First().Fonte, g.First().IdExterno));
+            var vistas = new HashSet<string>();
             var erros = new List<string>();
 
             foreach (var fonte in fontes)
@@ -63,21 +74,15 @@ public class ColetaService(
                 }
 
                 encontradas += coletadas.Count;
-                var existentes = await db.Vagas
+                var existentes = todas
                     .Where(v => v.Fonte == fonte.Nome)
-                    .ToDictionaryAsync(v => v.IdExterno, ct);
-
-                // A mesma vaga às vezes aparece com IDs diferentes (ex.: uma por cidade). Guardamos só uma.
-                var chavesNoBanco = existentes.Values
-                    .GroupBy(Chave)
-                    .ToDictionary(g => g.Key, g => g.First().IdExterno);
-                var vistas = new HashSet<string>();
+                    .ToDictionary(v => v.IdExterno);
 
                 foreach (var coletada in coletadas)
                 {
                     var chave = Chave(coletada.Empresa, coletada.Titulo);
                     var repetida = !vistas.Add(chave) ||
-                        (chavesNoBanco.TryGetValue(chave, out var idNoBanco) && idNoBanco != coletada.IdExterno);
+                        (chavesNoBanco.TryGetValue(chave, out var noBanco) && noBanco != (coletada.Fonte, coletada.IdExterno));
                     if (repetida)
                     {
                         repetidas++;
@@ -92,6 +97,14 @@ public class ColetaService(
                     if (analise.PontosStack < opcoes.Value.PontosMinimosStack)
                     {
                         foraDaStack++;
+                        continue;
+                    }
+
+                    // Vaga nova mas publicada há muito tempo: provavelmente já foi preenchida.
+                    // (Se ela já está no banco, continua sendo atualizada pra não perder seu status.)
+                    if (vaga is null && coletada.PublicadaEm is { } publicada && publicada < limiteIdade)
+                    {
+                        antigas++;
                         continue;
                     }
 
@@ -113,10 +126,10 @@ public class ColetaService(
                 await db.SaveChangesAsync(ct);
             }
 
-            var resultado = new ResultadoColeta(inicio, DateTime.UtcNow, encontradas, novas, atualizadas, foraDaStack, repetidas, erros);
+            var resultado = new ResultadoColeta(inicio, DateTime.UtcNow, encontradas, novas, atualizadas, foraDaStack, repetidas, antigas, erros);
             estado.Ultima = resultado;
-            log.LogInformation("Coleta concluída: {Novas} novas, {Atualizadas} atualizadas, {Fora} fora da stack",
-                novas, atualizadas, foraDaStack);
+            log.LogInformation("Coleta concluída: {Novas} novas, {Atualizadas} atualizadas, {Fora} fora da stack, {Antigas} antigas",
+                novas, atualizadas, foraDaStack, antigas);
             return resultado;
         }
         finally
@@ -127,8 +140,39 @@ public class ColetaService(
 
     private static string Chave(Vaga v) => Chave(v.Empresa, v.Titulo);
 
-    private static string Chave(string empresa, string titulo) =>
-        $"{TextoNormalizado.Normalizar(empresa).Trim()}|{TextoNormalizado.Normalizar(titulo).Trim()}";
+    /// <summary>
+    /// Apaga do banco cópias da mesma vaga que ainda estão como "Nova". Fica a que você já marcou
+    /// (se tiver) ou a mais antiga no banco.
+    /// </summary>
+    private List<Vaga> RemoverRepetidasDoBanco(List<Vaga> todas)
+    {
+        var remover = todas
+            .GroupBy(Chave)
+            .Where(g => g.Count() > 1)
+            .SelectMany(g => g
+                .OrderByDescending(v => v.Status != StatusVaga.Nova)
+                .ThenBy(v => v.Id)
+                .Skip(1)
+                .Where(v => v.Status == StatusVaga.Nova && string.IsNullOrEmpty(v.Observacoes)))
+            .ToList();
+
+        if (remover.Count == 0) return todas;
+        db.Vagas.RemoveRange(remover);
+        log.LogInformation("Removendo {Total} vagas repetidas do banco", remover.Count);
+        return todas.Except(remover).ToList();
+    }
+
+    /// <summary>
+    /// Identifica a "mesma vaga" pelo título + primeira palavra da empresa, porque cada site escreve o nome
+    /// de um jeito ("Stefanini" e "Stefanini Group").
+    /// </summary>
+    internal static string Chave(string empresa, string titulo)
+    {
+        var primeiraPalavra = TextoNormalizado.Normalizar(empresa).Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault() ?? "";
+        var tituloLimpo = string.Join(' ', TextoNormalizado.Normalizar(titulo).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        return $"{primeiraPalavra}|{tituloLimpo}";
+    }
 
     private static void Aplicar(Vaga vaga, VagaColetada c, ResultadoAnalise a)
     {
@@ -143,6 +187,7 @@ public class ColetaService(
         vaga.Modelo = a.Modelo;
         vaga.Nivel = a.Nivel;
         vaga.NivelIA = a.NivelIA;
+        vaga.EmIngles = a.EmIngles;
         vaga.TermosIA = a.TermosIA;
         vaga.Tecnologias = a.Tecnologias;
         vaga.Motivos = a.Motivos;

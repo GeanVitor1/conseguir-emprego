@@ -21,11 +21,16 @@ public class TecnologiaOptions
 /// <summary>Onde e de quanto em quanto tempo buscar vagas (seção "Busca").</summary>
 public class BuscaOptions
 {
-    public List<string> TermosGupy { get; set; } = [];
+    /// <summary>O que pesquisar nos sites com busca (Gupy, Sólides, Himalayas).</summary>
+    public List<string> Termos { get; set; } = [];
+    /// <summary>Quantas páginas de resultado buscar por termo na Sólides e na Himalayas.</summary>
+    public int PaginasPorTermo { get; set; } = 2;
     public List<string> RepositoriosGitHub { get; set; } = [];
     public int PaginasGitHub { get; set; } = 2;
     public string? GitHubToken { get; set; }
     public int IntervaloHoras { get; set; } = 6;
     /// <summary>Pontos mínimos de stack pra vaga entrar na lista (12 = pelo menos C#, .NET ou Angular).</summary>
     public int PontosMinimosStack { get; set; } = 12;
+    /// <summary>Vagas publicadas há mais dias que isso são ignoradas (provavelmente já foram preenchidas).</summary>
+    public int IdadeMaximaDias { get; set; } = 30;
 }

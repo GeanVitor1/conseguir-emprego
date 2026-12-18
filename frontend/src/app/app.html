@@ -17,7 +17,7 @@
 
 @if (resumo(); as r) {
   <section class="numeros">
-    <div><strong>{{ r.total }}</strong><span>vagas abertas</span></div>
+    <div><strong>{{ r.total }}</strong><span>vagas dos últimos {{ r.idadeMaximaDias }} dias</span></div>
     <div class="destaque"><strong>{{ r.liberamIA }}</strong><span>usam IA no trabalho</span></div>
     <div><strong>{{ r.remotas }}</strong><span>remotas</span></div>
     <div><strong>{{ r.porStatus.Interessado }}</strong><span>quero me candidatar</span></div>
@@ -55,6 +55,23 @@
       @for (s of status; track s) {
         <option [value]="s">{{ rotuloStatus[s] }}</option>
       }
+    </select>
+  </label>
+  <label>
+    Publicadas
+    <select [(ngModel)]="filtros.diasMaximos" (ngModelChange)="carregar()">
+      <option [ngValue]="3">Últimos 3 dias</option>
+      <option [ngValue]="7">Últimos 7 dias</option>
+      <option [ngValue]="15">Últimos 15 dias</option>
+      <option [ngValue]="30">Últimos 30 dias</option>
+    </select>
+  </label>
+  <label>
+    Idioma
+    <select [(ngModel)]="filtros.idioma" (ngModelChange)="carregar()">
+      <option value="">Todos</option>
+      <option value="portugues">Português</option>
+      <option value="ingles">Inglês</option>
     </select>
   </label>
   <label>
@@ -108,6 +125,9 @@
                 <span class="tag ia-fraca">Fala de IA</span>
               }
               <span class="tag">{{ rotuloModelo[v.modelo] }}</span>
+              @if (v.emIngles) {
+                <span class="tag ingles">Em inglês</span>
+              }
               <span class="tag">{{ rotuloNivel[v.nivel] }}</span>
               @for (t of v.tecnologias; track t) {
                 <span class="tag tec">{{ t }}</span>

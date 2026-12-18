@@ -14,7 +14,8 @@ public record ResultadoAnalise(
     List<string> Tecnologias,
     List<string> Motivos,
     int Pontuacao,
-    int PontosStack);
+    int PontosStack,
+    bool EmIngles);
 
 /// <summary>
 /// Lê a vaga e decide: combina com a sua stack? É remota? Qual o nível? Libera IA?
@@ -54,7 +55,7 @@ public class AnalisadorVagas
     ];
 
     private static readonly Regex Estagio = Criar(@"estagi");
-    private static readonly Regex Junior = Criar(@"\b(junior|jr)\b");
+    private static readonly Regex Junior = Criar(@"\b(junior|jr)\b|entry[- ]level");
     private static readonly Regex Pleno = Criar(@"\b(pleno|pl|mid[- ]level)\b");
     private static readonly Regex Senior = Criar(@"\b(senior|sr)\b");
     private static readonly Regex Especialista = Criar(@"especialista|tech lead|lider tecnico|\bstaff\b|\bprincipal\b|arquitet");
@@ -145,7 +146,12 @@ public class AnalisadorVagas
             }
         }
 
-        return new ResultadoAnalise(modelo, nivel, nivelIA, termosIA, tecnologias, motivos, Math.Clamp(pontos, 0, 100), pontosTec);
+        // 5) Idioma (não tira pontos, só avisa)
+        var emIngles = TextoNormalizado.EstaEmIngles(textoOriginal);
+        if (emIngles) motivos.Add("0 vaga em inglês (costuma pagar mais, mas a entrevista é em inglês)");
+
+        return new ResultadoAnalise(modelo, nivel, nivelIA, termosIA, tecnologias, motivos, Math.Clamp(pontos, 0, 100),
+            pontosTec, emIngles);
     }
 
     private static ModeloTrabalho DetectarModelo(string texto)
